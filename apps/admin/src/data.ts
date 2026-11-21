@@ -48,6 +48,7 @@ export interface SearchRequest {
   page: number;
   sort: "updated_desc" | "name_asc";
 }
+export interface TemplateImportResult { id: string; name: string; revision: number; created: boolean; importKey: string }
 export interface SearchPage { items: AdminRecord[]; totalItems: number }
 export interface AdminRepository {
   search(kind: Kind, request: SearchRequest, signal: AbortSignal): Promise<SearchPage>;
@@ -57,6 +58,7 @@ export interface AdminRepository {
   getDesign(id: string, signal: AbortSignal): Promise<DesignDetails | null>;
   getOrder(id: string, signal: AbortSignal): Promise<OrderDetails | null>;
   updateOrderStatus(id: string, status: string): Promise<void>;
+  importTemplate(file: File): Promise<TemplateImportResult>;
 }
 const base = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:1323" : window.location.origin)).replace(/\/$/, "");
 export const orderedArtworkUrl = (orderId: string, lineId: string) => `${base}/api/v1/admin/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(lineId)}/artwork`;
@@ -74,6 +76,21 @@ async function request<T>(path: string, signal?: AbortSignal, method = "GET", bo
   }
   return response.status === 204 ? undefined as T : response.json();
 }
+/** Uploads a sizzle-template-generator package (tools/package-template.mjs). */
+async function importTemplate(file: File): Promise<TemplateImportResult> {
+  const body = new FormData();
+  body.append("package", file);
+  const response = await fetch(`${base}/api/v1/admin/templates/import`, { method: "POST", credentials: "include", cache: "no-store", body });
+  if (!response.ok) {
+    const message = await response.json().then((b) => typeof b?.message === "string" ? b.message : "", () => "");
+    const error = new Error(response.status === 401 ? "Sign in to Sizzle to access administration."
+      : response.status === 403 ? "Administrator access is required."
+      : message ? message.charAt(0).toUpperCase() + message.slice(1) + "."
+      : `Request failed (${response.status}). Please try again.`);
+    throw Object.assign(error, { status: response.status });
+  }
+  return response.json();
+}
 async function detail<T>(kind: Kind, id: string, signal: AbortSignal): Promise<T | null> {
   try { return await request<T>(`/${kind}/${encodeURIComponent(id)}`, signal); }
   catch (error) { if ((error as { status?: number }).status === 404) return null; throw error; }
@@ -87,5 +104,6 @@ export const adminRepository: AdminRepository = {
   getDesign: (id, signal) => detail("designs", id, signal),
   getOrder: (id, signal) => detail("orders", id, signal),
   updateUser: (id, input) => request(`/users/${encodeURIComponent(id)}`, undefined, "PUT", input),
+  importTemplate,
   updateOrderStatus: (id, status) => request(`/orders/${encodeURIComponent(id)}/status`, undefined, "PUT", { status }),
 };

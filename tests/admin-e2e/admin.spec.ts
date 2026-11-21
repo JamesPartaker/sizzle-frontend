@@ -54,3 +54,22 @@ test("shows missing details and API access failures", async ({ page }) => {
   await page.goto("/users");
   await expect(page.getByRole("alert")).toBeVisible();
 });
+test("imports a template package from the templates list", async ({ page }) => {
+  let uploads = 0;
+  await page.route("**/api/v1/admin/templates/import", async route => {
+    uploads++;
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().headers()["content-type"]).toContain("multipart/form-data");
+    if (uploads === 1) return route.fulfill({ status: 201, json: { id, name: "Galaxy Duo post", revision: 1, created: true, importKey: "tiny-planet-tea/social-post-galaxy-duo" } });
+    return route.fulfill({ status: 400, json: { message: "template package: manifest.json is missing" } });
+  });
+  await page.goto("/templates");
+  const file = { name: "tiny-planet-tea--social-post-galaxy-duo.zip", mimeType: "application/zip", buffer: Buffer.from("PK\x03\x04") };
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await expect(page.getByRole("status").filter({ hasText: "Imported" })).toContainText("Imported “Galaxy Duo post” as a draft.");
+  await page.getByRole("link", { name: "View template", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/templates/${id}$`));
+  await page.goto("/templates");
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await expect(page.getByRole("alert")).toContainText("Template package: manifest.json is missing.");
+});

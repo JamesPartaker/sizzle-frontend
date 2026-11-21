@@ -5,16 +5,18 @@ import PageHeading from "../../restaurant/src/components/PageHeading.vue";
 import PageFooter from "../../restaurant/src/components/PageFooter.vue";
 import { statuses, type Kind } from "./data";
 import { useAdminSearch } from "./useAdminSearch";
+import TemplateImport from "./TemplateImport.vue";
 const props = defineProps<{ kind: Kind }>();
 const { search, status, limit, sort, page, totalPages, pageNumbers, goTo, query, waiting, next, previous } = useAdminSearch(props.kind);
 const titles = { templates: "All templates.", designs: "Every design, one place.", users: "The people behind the menus.", orders: "Keep good things moving." };
-const descriptions = { templates: "Find and review templates across the Sizzle library.", designs: "Search designs from every restaurant workspace.", users: "Find a user and keep their account details up to date.", orders: "Find print orders and manage their progress." };
+const descriptions = { templates: "Find and review templates across the Sizzle library, or import a package from the template generator.", designs: "Search designs from every restaurant workspace.", users: "Find a user and keep their account details up to date.", orders: "Find print orders and manage their progress." };
 const rows = computed(() => query.data.value?.items || []);
 const date = (value: string) => new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
 const money = (value: number) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(value);
 </script>
 <template>
   <PageHeading eyebrow="THE SIZZLE ADMINISTRATION" :title="titles[kind]" :description="descriptions[kind]" />
+  <TemplateImport v-if="kind === 'templates'" />
   <div class="toolbar admin-toolbar">
     <label class="search"><AppIcon name="search" /><input v-model="search" type="search" :placeholder="`Search ${kind} by name, ID${kind === 'templates' ? ' or type' : ', email or restaurant'}…`" :aria-label="`Search ${kind}`" /></label>
     <select v-model="status" aria-label="Filter by status"><option value="">All statuses</option><option v-for="s in statuses[kind]" :key="s">{{ s }}</option></select>

@@ -57,3 +57,17 @@ it("builds a safe editor handoff with the selected document ID", () => {
   expect(designEditorUrl(undefined, "id", "https://admin.example.com")).toBeNull();
   expect(designEditorUrl("javascript:alert(1)", "id", "https://admin.example.com")).toBeNull();
 });
+it("uploads template packages as multipart and surfaces the API's reason", async () => {
+  const result = { id: "tpl", name: "Galaxy Duo post", revision: 1, created: true, importKey: "tiny-planet-tea/social-post-galaxy-duo" };
+  const fetcher = vi.fn().mockResolvedValue(Response.json(result, { status: 201 }));
+  vi.stubGlobal("fetch", fetcher);
+  const file = new File([new Uint8Array([0x50, 0x4b, 3, 4])], "tiny-planet-tea--social-post-galaxy-duo.zip", { type: "application/zip" });
+  expect(await adminRepository.importTemplate(file)).toEqual(result);
+  const [url, init] = fetcher.mock.calls[0];
+  expect(new URL(url).pathname).toBe("/api/v1/admin/templates/import");
+  expect(init).toMatchObject({ method: "POST", credentials: "include" });
+  expect(init.headers).toBeUndefined();
+  expect((init.body as FormData).get("package")).toBeInstanceOf(File);
+  fetcher.mockResolvedValue(Response.json({ message: "template package: resource img_logo does not match its file" }, { status: 400 }));
+  await expect(adminRepository.importTemplate(file)).rejects.toMatchObject({ status: 400, message: "Template package: resource img_logo does not match its file." });
+});
