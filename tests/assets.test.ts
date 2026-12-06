@@ -34,7 +34,7 @@ it("lists only ready files, resolves private image URLs, and keeps fonts as meta
     { id: "font", name: "brand.ttf", type: "Fonts", size: "TTF · 1 KB", data: undefined },
   ]);
   expect(fetcher).toHaveBeenCalledTimes(2);
-  expect(fetcher.mock.calls[1][0]).toBe(`https://api.example.test/api/v1/assets/${asset.id}/download`);
+  expect(fetcher.mock.calls[1][0]).toBe(`https://api.example.test/api/v1/assets/${asset.id}/thumbnail`);
 });
 
 it.each(["put", "complete"])("releases the reservation after a failed %s", async (failure) => {

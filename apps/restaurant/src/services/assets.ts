@@ -25,7 +25,7 @@ export function createPrivateAssetService(
         type: asset.content_type.startsWith("image/") ? "Images" : "Fonts",
         size: `${asset.filename.split(".").pop()?.toUpperCase()} · ${Math.ceil(asset.size_bytes / 1024)} KB`,
         data: asset.content_type.startsWith("image/")
-          ? (await go.assets.download(asset.id)).url
+          ? (await go.assets.thumbnail(asset.id)).url
           : undefined,
       })));
     },

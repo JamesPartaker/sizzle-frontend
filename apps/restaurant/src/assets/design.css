@@ -769,14 +769,21 @@ select {
 }
 .asset-image {
   height: 180px;
+  min-width: 0;
+  overflow: hidden;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   background: #f4e8d9;
   position: relative;
 }
 .asset-image img {
-  max-width: 80%;
-  max-height: 80%;
+  display: block;
+  width: 80%;
+  height: 80%;
+  min-width: 0;
+  min-height: 0;
   object-fit: contain;
 }
 .asset-image .asset-logo {

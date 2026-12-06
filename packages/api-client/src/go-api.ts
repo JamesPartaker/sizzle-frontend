@@ -273,6 +273,10 @@ export function createGoApiClient(
             "POST",
           ),
         ),
+      thumbnail: async (id: string) =>
+        signedUrlSchema.parse(
+          await request(`/api/v1/assets/${encodeURIComponent(id)}/thumbnail`),
+        ),
       download: async (id: string) =>
         signedUrlSchema.parse(
           await request(`/api/v1/assets/${encodeURIComponent(id)}/download`),
