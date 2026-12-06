@@ -5,7 +5,7 @@ import { templateSetSuggestions } from "./templateSetSuggestions";
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { stationeryLabel, type TemplateSet, type TemplateSetPage } from "@sizzle/schemas";
+import { stationeryLabel, type Template, type TemplateSet, type TemplateSetPage } from "@sizzle/schemas";
 import PageFooter from "../../restaurant/src/components/PageFooter.vue";
 import { paginationPages } from "./pagination";
 import PageHeading from "../../restaurant/src/components/PageHeading.vue";
@@ -64,10 +64,28 @@ const tags = ref(""),
   error = ref(""),
   saving = ref(false),
   saved = ref(false);
+const templates = ref<Template[]>([]);
+const orderChanged = ref(false);
+const changedStatuses = ref(new Set<string>());
+const templatesChanged = computed(() => orderChanged.value || changedStatuses.value.size > 0);
+const draggedId = ref<string | null>(null);
+const dropIndex = ref<number | null>(null);
+function endDrag() {
+  draggedId.value = null;
+  dropIndex.value = null;
+}
+watch(id, () => {
+  templates.value = [];
+  orderChanged.value = false;
+  changedStatuses.value.clear();
+  endDrag();
+  saved.value = false;
+});
 watch(
   detail.data,
   (value) => {
     if (value) {
+      if (!templatesChanged.value) templates.value = value.templates.map(t => ({ ...t }));
       const { id: _id, templates: _templates, ...metadata } = value;
       Object.assign(form, metadata);
       tags.value = value.tags.join(", ");
@@ -75,6 +93,52 @@ watch(
   },
   { immediate: true },
 );
+function changeTemplateStatus(template: Template) {
+  const original = detail.data.value?.templates.find(t => t.id === template.id);
+  if (template.catalogueStatus === original?.catalogueStatus) changedStatuses.value.delete(template.id);
+  else changedStatuses.value.add(template.id);
+  saved.value = false;
+}
+function moveTemplate(from: number, to: number) {
+  if (saving.value || from === to || from < 0 || to < 0 || to >= templates.value.length) return;
+  const [template] = templates.value.splice(from, 1);
+  templates.value.splice(to, 0, template!);
+  templates.value.forEach((t, index) => { t.displayOrder = index; });
+  orderChanged.value = true;
+  saved.value = false;
+}
+function startDrag(event: DragEvent, templateId: string) {
+  if (saving.value || !event.dataTransfer) {
+    event.preventDefault();
+    return;
+  }
+  draggedId.value = templateId;
+  dropIndex.value = null;
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", templateId);
+}
+function showDropPosition(event: DragEvent, index: number) {
+  if (!draggedId.value || saving.value) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  const row = (event.currentTarget as HTMLTableRowElement).getBoundingClientRect();
+  const boundary = index + (event.clientY >= row.top + row.height / 2 ? 1 : 0);
+  const from = templates.value.findIndex(t => t.id === draggedId.value);
+  dropIndex.value = boundary === from || boundary === from + 1 ? null : boundary;
+}
+function leaveTemplateList(event: DragEvent) {
+  if (!(event.relatedTarget instanceof Node) || !(event.currentTarget as HTMLElement).contains(event.relatedTarget)) {
+    dropIndex.value = null;
+  }
+}
+function dropTemplate(event: DragEvent, index: number) {
+  showDropPosition(event, index);
+  if (draggedId.value && dropIndex.value !== null) {
+    const from = templates.value.findIndex(t => t.id === draggedId.value);
+    moveTemplate(from, dropIndex.value > from ? dropIndex.value - 1 : dropIndex.value);
+  }
+  endDrag();
+}
 async function changeStatus(event: Event, set: TemplateSet) {
   const input = event.target as HTMLSelectElement;
   const nextStatus = input.value as TemplateSet["status"];
@@ -96,6 +160,7 @@ async function changeStatus(event: Event, set: TemplateSet) {
   }
 }
 async function save() {
+  if (saving.value) return;
   saving.value = true;
   error.value = "";
   saved.value = false;
@@ -110,10 +175,20 @@ async function save() {
           .filter(Boolean),
       },
     );
-    await cache.invalidateQueries({ queryKey: ["admin", "template-sets"] });
-    await cache.invalidateQueries({
-      queryKey: ["admin", "template-set", result.id],
-    });
+    if (templatesChanged.value) {
+      for (const template of templates.value) {
+        if (!orderChanged.value && !changedStatuses.value.has(template.id)) continue;
+        await templateSetAdmin.updateTemplate(template.id, {
+          setId: result.id,
+          stationeryType: template.stationeryType || "",
+          status: template.catalogueStatus || "DRAFT",
+          displayOrder: template.displayOrder!,
+        });
+      }
+      orderChanged.value = false;
+      changedStatuses.value.clear();
+    }
+    await cache.invalidateQueries({ queryKey: ["admin"] });
     saved.value = true;
     if (id.value === "new") await router.replace(`/template-sets/${result.id}`);
   } catch (e) {
@@ -286,23 +361,30 @@ async function save() {
       <section v-if="detail.data.value" class="panel">
         <h2>Templates in this set</h2>
         <p>
-          Open a template to change its stationery type, status, set or display
-          order.
+          Drag templates using the handles. The line shows where the template will be placed.
+          Choose each template’s status below. Order and status changes are saved when you click Save template set.
         </p>
+        <p v-if="templatesChanged" role="status">Template order or status has unsaved changes.</p>
         <table class="admin-table">
           <thead>
             <tr>
+              <th>Reorder</th>
               <th>Template</th>
               <th>Stationery</th>
-              <th>Status / order</th>
+              <th>Status</th>
+              <th>Order</th>
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="t in detail.data.value.templates" :key="t.id">
+          <tbody @dragleave="leaveTemplateList">
+            <tr v-for="(t, index) in templates" :key="t.id" :class="{ 'dragging-template': draggedId === t.id, 'drop-before': dropIndex === index, 'drop-after': index === templates.length - 1 && dropIndex === templates.length }" @dragover="showDropPosition($event, index)" @drop.prevent="dropTemplate($event, index)">
+              <td>
+                <button type="button" class="btn drag-handle" :draggable="!saving" :disabled="saving" :aria-label="`Drag ${t.name} to reorder`" @dragstart="startDrag($event, t.id)" @dragend="endDrag">⠿</button>
+              </td>
               <td><div class="admin-record"><RecordThumbnail kind="templates" :id="t.id" :revision="t.revision" :name="t.name" /><RouterLink :to="`/templates/${t.id}`">{{ t.name }}</RouterLink></div></td>
               <td>{{ stationeryLabel(t.stationeryType || "") }}</td>
-              <td>{{ t.catalogueStatus }} · {{ t.displayOrder }}</td>
+              <td><select v-model="t.catalogueStatus" :aria-label="`Status for ${t.name}`" :disabled="saving" @change="changeTemplateStatus(t)"><option>DRAFT</option><option>PUBLISHED</option><option>ARCHIVED</option></select></td>
+              <td>{{ t.displayOrder }}</td>
               <td>
                 <RouterLink class="btn" :to="`/templates/${t.id}`"
                   >Manage template</RouterLink
@@ -311,7 +393,7 @@ async function save() {
             </tr>
           </tbody>
         </table>
-        <p v-if="!detail.data.value.templates.length">
+        <p v-if="!templates.length">
           Import templates to this set using its concept key.
         </p>
       </section></template
@@ -319,6 +401,36 @@ async function save() {
   >
 </template>
 <style scoped>
+.drop-before > td,
+.drop-after > td {
+  position: relative;
+}
+.drop-before > td::after,
+.drop-after > td::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #b54a2a;
+  pointer-events: none;
+}
+.drop-before > td::after {
+  top: -2px;
+}
+.drop-after > td::after {
+  bottom: -2px;
+}
+.drag-handle {
+  cursor: grab;
+}
+.drag-handle:active {
+  cursor: grabbing;
+}
+.dragging-template {
+  opacity: 0.5;
+}
 .set-admin-form {
   margin: 20px 0;
 }
