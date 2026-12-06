@@ -9,6 +9,10 @@ const props = defineProps<{
   stationeryType?: string;
 }>();
 const ui = useWorkspaceStore();
+const templateCountLabel = computed(
+  () =>
+    `${props.set.templateCount} ${props.set.templateCount === 1 ? "template" : "templates"}`,
+);
 const coverUrl = computed(() =>
   props.set.displayImageUrl.startsWith("/")
     ? new URL(props.set.displayImageUrl, apiOrigin).href
@@ -94,11 +98,6 @@ const touchX = ref(0);
       >
         ›
       </button>
-      <span class="set-image-label" aria-live="polite"
-        >{{ current?.type || "Collection overview" }} · {{ index + 1 }}/{{
-          set.previews.length + 1
-        }}</span
-      >
     </div>
     <div class="set-thumbnails" :aria-label="`Previews for ${set.name}`">
       <button
@@ -130,7 +129,7 @@ const touchX = ref(0);
       <h2>{{ set.name }}</h2>
       <p>{{ set.description }}</p>
       <span class="set-count"
-        >{{ set.templateCount }} templates<span v-if="stationeryType">
+        >{{ templateCountLabel }}<span v-if="stationeryType">
           · {{ set.matchingTemplateCount }}
           {{ stationeryLabel(stationeryType).toLowerCase() }}
           {{ set.matchingTemplateCount === 1 ? "template" : "templates" }}</span

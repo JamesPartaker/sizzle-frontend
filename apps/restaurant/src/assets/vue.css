@@ -208,20 +208,6 @@
 .set-arrow.next {
   right: 10px;
 }
-.set-image-label {
-  position: absolute;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fffdf9e8;
-  border-radius: 20px;
-  padding: 6px 12px;
-  font-size: 10px;
-  white-space: nowrap;
-  max-width: 95%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .set-overview {
   position: relative;
   height: 100%;

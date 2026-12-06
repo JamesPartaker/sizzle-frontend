@@ -16,16 +16,14 @@ test("searches sets once, filters by stationery and explores siblings", async ({
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("After Hours");
   await expect(cards.first()).toContainText("1 loyalty card template");
-  await expect(cards.first().locator(".set-image-label")).toContainText(
-    "Collection overview",
-  );
+  await expect(cards.first().locator(".set-count")).toContainText("2 templates");
   await cards
     .first()
     .getByRole("button", { name: "Next preview for After Hours" })
     .click();
-  await expect(cards.first().locator(".set-image-label")).toContainText(
-    "Loyalty card",
-  );
+  await expect(
+    cards.first().getByRole("button", { name: "Show After Hours — Loyalty card", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await cards
     .first()
     .getByRole("button", { name: "Explore set", exact: true })
@@ -89,16 +87,18 @@ test("offers every catalogue type, shows empty sets state and overview thumbnail
       exact: true,
     })
     .click();
-  await expect(card.locator(".set-image-label")).toContainText("Loyalty card");
+  await expect(
+    card.getByRole("button", { name: "Show Sunday Table — Loyalty card", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await card
     .getByRole("button", {
       name: "Sunday Table collection overview",
       exact: true,
     })
     .click();
-  await expect(card.locator(".set-image-label")).toContainText(
-    "Collection overview",
-  );
+  await expect(
+    card.getByRole("button", { name: "Sunday Table collection overview", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({
     path: testInfo.outputPath("set-results.png"),
     fullPage: true,
