@@ -1,4 +1,10 @@
-import type { Template, Design, PrintOrder, BrandAsset } from "@sizzle/schemas";
+import type {
+  TemplateSetDetails,
+  Template,
+  Design,
+  PrintOrder,
+  BrandAsset,
+} from "@sizzle/schemas";
 export const templates: Template[] = [
   {
     id: "sunday",
@@ -234,3 +240,45 @@ export const assets: BrandAsset[] = [
     size: "SVG · 24 KB",
   },
 ];
+
+export const templateSets: TemplateSetDetails[] = templates.map((t) => {
+  const stationeryType =
+    t.id === "after"
+      ? "drinks-menu"
+      : t.id === "burger"
+        ? "takeout-menu"
+        : "dine-in-menu";
+  t.stationeryType = stationeryType;
+  t.setId = `set-${t.id}`;
+  t.pages = 1;
+  t.widthMm = 210;
+  t.heightMm = 297;
+  const sibling: Template = {
+    ...t,
+    id: `${t.id}-loyalty`,
+    name: `${t.name} — Loyalty card`,
+    stationeryType: "loyalty-card",
+    type: "Loyalty card",
+    section: "A LITTLE THANK YOU",
+    items: [],
+    sub: "Your next visit is on us.",
+    widthMm: 88.9,
+    heightMm: 50.8,
+  };
+  return {
+    id: t.setId,
+    key: t.id,
+    name: t.name,
+    description: t.tag,
+    category: t.style,
+    cuisine: "",
+    style: t.style,
+    tags: [t.style],
+    status: "PUBLISHED",
+    displayImageUrl: "",
+    featuredTemplateId: t.id,
+    templates: [t, sibling],
+  };
+});
+// Include siblings in the independent template lookup used by existing designs.
+templates.push(...templateSets.flatMap((s) => s.templates.slice(1)));

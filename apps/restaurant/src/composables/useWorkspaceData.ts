@@ -9,6 +9,10 @@ export function useWorkspaceData() {
     queryKey: ["designs"],
     queryFn: () => api.designs.list(),
   });
+  const templateSets = useQuery({
+    queryKey: ["template-sets", "featured"],
+    queryFn: () => api.templateSets.list({ limit: 4 }),
+  });
   const templates = useQuery({
     queryKey: ["templates"],
     queryFn: () => api.templates.list(),
@@ -22,7 +26,8 @@ export function useWorkspaceData() {
     refetchInterval: isLiveAssets ? 4 * 60 * 1000 : false,
   });
   const storage = useQuery({
-    queryKey: ["asset-storage"], enabled: isLiveAssets,
+    queryKey: ["asset-storage"],
+    enabled: isLiveAssets,
     queryFn: () => assetApi.storage!(),
   });
   const removeAsset = useMutation({
@@ -81,6 +86,7 @@ export function useWorkspaceData() {
   return {
     designs,
     templates,
+    templateSets,
     assets,
     orders,
     create,

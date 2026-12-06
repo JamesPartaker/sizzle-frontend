@@ -23,13 +23,14 @@ export function useDesignActions() {
   async function useTemplate(template: Template) {
     try {
       const design = await data.create.mutateAsync({
-        name: `${template.name} — new design`,
+        name: `${template.name.slice(0, 67)} — new design`,
         template: template.id,
         type: template.type,
-        pages: 1,
+        pages: template.pages || 1,
         status: "Draft",
       });
       ui.previewTemplate = null;
+      ui.previewSet = null;
       await router.push("/designs");
       openDesign(design);
       ui.notify("Your new design is ready to make your own.");
@@ -42,11 +43,22 @@ export function useDesignActions() {
   }
   function addToOrder(design: Design) {
     if (!isDemo && !design.revision) {
-      ui.notify("Open and save this design in the editor before adding it to your order.");
+      ui.notify(
+        "Open and save this design in the editor before adding it to your order.",
+      );
       return;
     }
     ui.previewDesign = null;
     void router.push({ path: "/order", query: { design: design.id } });
   }
-  return { ui, data, hasEditor, editorHref, openDesign, useTemplate, duplicate, addToOrder };
+  return {
+    ui,
+    data,
+    hasEditor,
+    editorHref,
+    openDesign,
+    useTemplate,
+    duplicate,
+    addToOrder,
+  };
 }

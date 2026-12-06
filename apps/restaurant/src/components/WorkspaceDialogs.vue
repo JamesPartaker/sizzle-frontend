@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TemplateSetDialog from "./TemplateSetDialog.vue";
 import { computed, watch } from "vue";
 import { useForm, useField } from "vee-validate";
 import { designNameSchema } from "@sizzle/schemas";
@@ -46,6 +47,7 @@ async function confirmDelete() {
 }
 </script>
 <template>
+  <TemplateSetDialog />
   <AppDialog
     :open="!!ui.previewTemplate"
     :title="ui.previewTemplate?.name || 'Template preview'"
@@ -92,7 +94,12 @@ async function confirmDelete() {
     >
     <div class="editor-preview">
       <div id="live-menu">
-        <img v-if="ui.previewDesign?.thumbnailUrl" :src="ui.previewDesign.thumbnailUrl+'?width=1024'" :alt="`${ui.previewDesign.name} preview`" style="width:100%;height:100%;object-fit:contain" />
+        <img
+          v-if="ui.previewDesign?.thumbnailUrl"
+          :src="ui.previewDesign.thumbnailUrl + '?width=1024'"
+          :alt="`${ui.previewDesign.name} preview`"
+          style="width: 100%; height: 100%; object-fit: contain"
+        />
         <MenuPreview
           v-else-if="designTemplate"
           :template="designTemplate"
@@ -109,7 +116,12 @@ async function confirmDelete() {
         ><span>{{ ui.previewDesign?.status }}</span>
       </div>
       <div class="modal-actions">
-        <button class="btn primary" @click="ui.previewDesign && addToOrder(ui.previewDesign)">Add to order <AppIcon name="plus" /></button>
+        <button
+          class="btn primary"
+          @click="ui.previewDesign && addToOrder(ui.previewDesign)"
+        >
+          Add to order <AppIcon name="plus" />
+        </button>
         <button class="btn" @click="ui.previewDesign = null">
           Done <AppIcon name="check" />
         </button>
@@ -176,9 +188,10 @@ async function confirmDelete() {
       assets.
     </p>
     <p>
-      <strong>Print orders</strong><br />Add saved designs to Your order, choose quantities for each part, and
-      submit through checkout for approval and invoicing. Open Print orders to
-      see submitted orders and their progress. Demo orders are examples.
+      <strong>Print orders</strong><br />Add saved designs to Your order, choose
+      quantities for each part, and submit through checkout for approval and
+      invoicing. Open Print orders to see submitted orders and their progress.
+      Demo orders are examples.
     </p>
     <div class="modal-actions">
       <button class="btn primary" @click="ui.helpOpen = false">Got it</button>

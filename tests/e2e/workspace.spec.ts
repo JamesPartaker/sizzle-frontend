@@ -5,11 +5,12 @@ test("template filters combine and create a persisted design", async ({
   await page.goto("/templates");
   await page
     .getByLabel("Stationery type", { exact: true })
-    .selectOption("Drink menu");
+    .selectOption("drinks-menu");
   await page
-    .getByRole("searchbox", { name: "Search templates…" })
+    .getByRole("searchbox", { name: "Search template sets" })
     .fill("after");
-  await expect(page.locator(".template-card")).toHaveCount(1);
+  await expect(page.locator(".template-set-card")).toHaveCount(1);
+  await page.getByRole("button", { name: "Explore set", exact: true }).click();
   await page
     .getByRole("button", { name: "Use this template", exact: true })
     .click();
@@ -81,7 +82,7 @@ test("dashboard menu escapes the card and opens an accessible dialog", async ({
   expect(visible).toBe(true);
   await page.keyboard.press("Escape");
   await page
-    .getByRole("button", { name: "Preview Sunday Table", exact: true })
+    .getByRole("button", { name: "Explore Sunday Table", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -89,16 +90,14 @@ test("dashboard menu escapes the card and opens an accessible dialog", async ({
 });
 test("uploads survive reload and order links resolve", async ({ page }) => {
   await page.goto("/assets");
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "logo.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1EAAAAASUVORK5CYII=",
-        "base64",
-      ),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1EAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
   await expect(
     page.locator(".asset-card").filter({ hasText: "logo.png" }),
   ).toBeVisible();

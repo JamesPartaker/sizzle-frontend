@@ -14,6 +14,7 @@ defineProps<{
   title: string;
   description?: string;
   large?: boolean;
+  setPreview?: boolean;
 }>();
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 </script>
@@ -24,7 +25,10 @@ const emit = defineEmits<{ "update:open": [open: boolean] }>();
         :class="[
           'modal',
           'dialog-content',
-          { 'editor-modal design-preview-modal': large },
+          {
+            'editor-modal design-preview-modal': large,
+            'template-set-modal': setPreview,
+          },
         ]"
       >
         <DialogClose class="close" aria-label="Close dialog"

@@ -20,3 +20,5 @@
 @font-face{font-family:"Poppins";font-style:italic;font-weight:700;font-display:block;src:url('./assets/Poppins-BoldItalic.ttf') format('truetype');}
 @font-face{font-family:"Poppins";font-style:italic;font-weight:400;font-display:block;src:url('./assets/Poppins-Italic.ttf') format('truetype');}
 @font-face{font-family:"Poppins";font-style:normal;font-weight:400;font-display:block;src:url('./assets/Poppins-Regular.ttf') format('truetype');}
+@font-face{font-family:"WindSong";font-style:normal;font-weight:500;font-display:block;src:url('./assets/WindSong-Medium.ttf') format('truetype');}
+@font-face{font-family:"WindSong";font-style:normal;font-weight:400;font-display:block;src:url('./assets/WindSong-Regular.ttf') format('truetype');}

@@ -36,14 +36,50 @@ export const goAssetSchema = z.object({
   created_at: z.string(),
 });
 export const goOrderSchema = z.object({
-  id: z.string(), name: z.string(), quantity: z.number(), total: z.number().nullable(),
-  status: z.enum(["Pending", "In production", "Shipped", "Delivered", "Cancelled"]),
-  placedAt: z.string(), updatedAt: z.string(), customerName: z.string(),
-  shippingAddress: z.array(z.string()), billingAddress: z.array(z.string()),
-  items: z.array(z.object({ id: z.string().optional(), designId: z.string().optional(), designName: z.string().optional(), revision: z.number().optional(), unit: z.string().optional(), pageIds: z.array(z.string()).optional(), production: z.record(z.string(),z.unknown()).optional(), name: z.string(), quantity: z.number(), size: z.string(), sides: z.string(), paper: z.string(), finish: z.string(), amount: z.number().nullable() })),
-  subtotal: z.number().nullable(), shipping: z.number().nullable(), tax: z.number().nullable(),
+  id: z.string(),
+  name: z.string(),
+  quantity: z.number(),
+  total: z.number().nullable(),
+  status: z.enum([
+    "Pending",
+    "In production",
+    "Shipped",
+    "Delivered",
+    "Cancelled",
+  ]),
+  placedAt: z.string(),
+  updatedAt: z.string(),
+  customerName: z.string(),
+  shippingAddress: z.array(z.string()),
+  billingAddress: z.array(z.string()),
+  items: z.array(
+    z.object({
+      id: z.string().optional(),
+      designId: z.string().optional(),
+      designName: z.string().optional(),
+      revision: z.number().optional(),
+      unit: z.string().optional(),
+      pageIds: z.array(z.string()).optional(),
+      production: z.record(z.string(), z.unknown()).optional(),
+      name: z.string(),
+      quantity: z.number(),
+      size: z.string(),
+      sides: z.string(),
+      paper: z.string(),
+      finish: z.string(),
+      amount: z.number().nullable(),
+    }),
+  ),
+  subtotal: z.number().nullable(),
+  shipping: z.number().nullable(),
+  tax: z.number().nullable(),
   payment: z.object({ status: z.string(), method: z.string() }),
-  delivery: z.object({ method: z.string(), estimate: z.string(), carrier: z.string().nullable(), tracking: z.string().nullable() }),
+  delivery: z.object({
+    method: z.string(),
+    estimate: z.string(),
+    carrier: z.string().nullable(),
+    tracking: z.string().nullable(),
+  }),
 });
 export type GoOrder = z.infer<typeof goOrderSchema>;
 const signedUrlSchema = z.object({
@@ -92,11 +128,17 @@ export function createGoApiClient(
   }
   return {
     orders: {
-      list: async () => goOrderSchema.array().parse(await request("/api/v1/orders")),
-      get: async (id: string) => goOrderSchema.parse(await request(`/api/v1/orders/${encodeURIComponent(id)}`)),
+      list: async () =>
+        goOrderSchema.array().parse(await request("/api/v1/orders")),
+      get: async (id: string) =>
+        goOrderSchema.parse(
+          await request(`/api/v1/orders/${encodeURIComponent(id)}`),
+        ),
     },
     auth: {
-      logout: async () => { await request("/logout", "POST", undefined, true); },
+      logout: async () => {
+        await request("/logout", "POST", undefined, true);
+      },
       login: async (emailAddress: string, password: string) => {
         await request("/login", "POST", { emailAddress, password }, true);
       },
@@ -111,7 +153,10 @@ export function createGoApiClient(
           EmailAddress: z.string(),
           WorkspaceId: z.string(),
           Role: z.string(),
-          UserId: z.string(), Name: z.string(), Restaurant: z.string(), Status: z.string(),
+          UserId: z.string(),
+          Name: z.string(),
+          Restaurant: z.string(),
+          Status: z.string(),
         })
         .parse(await request("/api/v1/me")),
     designs: {
@@ -192,6 +237,8 @@ export function createGoApiClient(
               name: z.string(),
               description: z.string(),
               category: z.string(),
+              setId: z.string().optional(),
+              stationeryType: z.string().optional(),
               revision: z.number().int().nonnegative(),
               details: z.record(z.string(), z.unknown()).nullable(),
             }),

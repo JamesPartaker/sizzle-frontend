@@ -3,11 +3,11 @@ import { computed } from "vue";
 import { AppIcon, MenuPreview } from "@sizzle/ui";
 import PageHeading from "../components/PageHeading.vue";
 import PageFooter from "../components/PageFooter.vue";
-import TemplateCard from "../components/TemplateCard.vue";
+import TemplateSetCard from "../components/TemplateSetCard.vue";
 import DesignCard from "../components/DesignCard.vue";
 import QueryState from "../components/QueryState.vue";
 import { useWorkspaceData } from "../composables/useWorkspaceData";
-const { designs, templates } = useWorkspaceData();
+const { designs, templates, templateSets } = useWorkspaceData();
 const recent = computed(() =>
   [...(designs.data.value || [])]
     .sort((a, b) => b.edited - a.edited)
@@ -85,14 +85,14 @@ const template = (id: string) => templates.data.value?.find((t) => t.id === id);
       /></RouterLink>
     </div>
     <QueryState
-      :loading="templates.isPending.value"
-      :error="templates.error.value"
-      @retry="templates.refetch()"
-      ><div class="template-grid">
-        <TemplateCard
-          v-for="t in templates.data.value?.slice(0, 4)"
+      :loading="templateSets.isPending.value"
+      :error="templateSets.error.value"
+      @retry="templateSets.refetch()"
+      ><div class="template-set-grid">
+        <TemplateSetCard
+          v-for="t in templateSets.data.value?.items"
           :key="t.id"
-          :template="t"
+          :set="t"
         /></div
     ></QueryState>
   </section>

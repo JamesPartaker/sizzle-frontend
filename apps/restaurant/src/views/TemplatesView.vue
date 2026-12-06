@@ -1,123 +1,154 @@
 <script setup lang="ts">
-import { computed, reactive } from "vue";
-import type { TemplateFilters } from "@sizzle/schemas";
+import { computed, ref, watch, onUnmounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useQuery } from "@tanstack/vue-query";
+import { stationeryTypes } from "@sizzle/schemas";
 import { AppIcon } from "@sizzle/ui";
-import { useWorkspaceData } from "../composables/useWorkspaceData";
+import { api } from "../api";
 import PageHeading from "../components/PageHeading.vue";
 import PageFooter from "../components/PageFooter.vue";
-import TemplateCard from "../components/TemplateCard.vue";
+import TemplateSetCard from "../components/TemplateSetCard.vue";
 import QueryState from "../components/QueryState.vue";
-const { templates } = useWorkspaceData();
-const filters = reactive<TemplateFilters>({
-  q: "",
-  style: "All styles",
-  type: "All stationery",
-  color: "All palettes",
+const route = useRoute(),
+  router = useRouter();
+const search = ref(String(route.query.q || ""));
+const kind = ref(String(route.query.stationeryType || ""));
+const page = ref(Math.max(1, Number(route.query.page) || 1));
+const debounced = ref(search.value);
+let timer: ReturnType<typeof setTimeout>;
+onUnmounted(() => clearTimeout(timer));
+watch(search, (value) => {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    debounced.value = value.trim();
+  }, 250);
 });
-const styles = computed(() => [
-  "All styles",
-  ...new Set(templates.data.value?.map((t) => t.style)),
-]);
-const types = computed(() => [
-  "All stationery",
-  ...new Set(templates.data.value?.map((t) => t.type)),
-]);
-const filtered = computed(() =>
-  (templates.data.value || []).filter(
-    (t) =>
-      `${t.name} ${t.style} ${t.type} ${t.tag}`
-        .toLowerCase()
-        .includes(filters.q.toLowerCase()) &&
-      (filters.style === "All styles" || t.style === filters.style) &&
-      (filters.type === "All stationery" || t.type === filters.type) &&
-      (filters.color === "All palettes" || t.color === filters.color),
-  ),
-);
-function reset() {
-  Object.assign(filters, {
-    q: "",
-    style: "All styles",
-    type: "All stationery",
-    color: "All palettes",
+watch([debounced, kind], () => {
+  page.value = 1;
+});
+const filters = computed(() => ({
+  q: debounced.value,
+  stationeryType: kind.value,
+  page: page.value,
+  limit: 12,
+}));
+const sets = useQuery({
+  queryKey: computed(() => ["template-sets", filters.value]),
+  queryFn: () => api.templateSets.list(filters.value),
+  staleTime: 30_000,
+});
+watch(filters, (f) => {
+  void router.replace({
+    query: {
+      ...route.query,
+      q: f.q || undefined,
+      stationeryType: f.stationeryType || undefined,
+      page: f.page > 1 ? String(f.page) : undefined,
+    },
   });
+});
+watch(
+  () => route.query,
+  (q) => {
+    if (String(q.q || "") !== debounced.value) {
+      search.value = String(q.q || "");
+      debounced.value = search.value;
+    }
+    kind.value = String(q.stationeryType || "");
+    page.value = Math.max(1, Number(q.page) || 1);
+  },
+);
+const groups = [
+  ["menus", "Menus"],
+  ["table", "Table"],
+  ["signage", "Signage"],
+  ["packaging", "Packaging"],
+  ["marketing", "Marketing"],
+  ["digital", "Digital"],
+  ["stationery", "Stationery"],
+];
+function reset() {
+  search.value = "";
+  debounced.value = "";
+  kind.value = "";
+  page.value = 1;
 }
 </script>
 <template>
   <PageHeading
     eyebrow="FIND YOUR FLAVOUR"
-    title="A good place to start."
-    description="Your food has personality. Find a template to match."
+    title="A whole world of possibilities."
+    description="Find a restaurant collection that feels like you. Explore matching menus, cards, signs and more."
   />
-  <div class="library">
+  <div class="library set-library">
     <div class="toolbar">
       <label class="search"
         ><AppIcon name="search" /><input
-          v-model="filters.q"
+          v-model="search"
           type="search"
-          placeholder="Search templates…"
-          aria-label="Search templates…" /></label
-      ><select v-model="filters.style" aria-label="Restaurant style">
-        <option v-for="style in styles" :key="style">
-          {{ style }}
-        </option></select
-      ><select v-model="filters.type" aria-label="Stationery type">
-        <option v-for="type in types" :key="type">{{ type }}</option></select
-      ><select v-model="filters.color" aria-label="Colour palette">
-        <option>All palettes</option>
-        <option>Warm</option>
-        <option>Cool</option>
-      </select>
-    </div>
-    <div class="chips">
-      <button
-        v-for="style in [
-          'All tastes',
-          'Elegant dining',
-          'Coffee shop',
-          'Cocktail bar',
-          'Sandwich shop',
-          'Vietnamese',
-          'Burger joint',
-        ]"
-        :key="style"
-        :class="[
-          'chip',
-          {
-            active:
-              (style === 'All tastes' && filters.style === 'All styles') ||
-              style === filters.style,
-          },
-        ]"
-        :aria-pressed="
-          (style === 'All tastes' && filters.style === 'All styles') ||
-          style === filters.style
-        "
-        @click="filters.style = style === 'All tastes' ? 'All styles' : style"
-      >
-        {{ style }}
+          placeholder="Search template sets…"
+          aria-label="Search template sets" /></label
+      ><select v-model="kind" aria-label="Stationery type">
+        <option value="">All stationery</option>
+        <optgroup v-for="[id, label] in groups" :key="id" :label="label">
+          <option
+            v-for="type in stationeryTypes.filter((t) => t.group === id)"
+            :key="type.id"
+            :value="type.id"
+          >
+            {{ type.name }}
+          </option>
+        </optgroup></select
+      ><button v-if="search || kind" class="btn" @click="reset">
+        Reset filters
       </button>
     </div>
     <QueryState
-      :loading="templates.isPending.value"
-      :error="templates.error.value"
-      @retry="templates.refetch()"
-      ><div class="results-meta">
-        {{ filtered.length }} thoughtfully designed
-        {{ filtered.length === 1 ? "template" : "templates" }} &nbsp; · &nbsp;
-        All included with your workspace
+      :loading="sets.isPending.value"
+      :error="sets.error.value"
+      @retry="sets.refetch()"
+      ><div class="results-meta" aria-live="polite">
+        {{ sets.data.value?.totalItems || 0 }} thoughtfully designed
+        {{
+          sets.data.value?.totalItems === 1 ? "template set" : "template sets"
+        }}
+        · All included with your workspace
       </div>
-      <div class="template-grid">
-        <TemplateCard v-for="t in filtered" :key="t.id" :template="t" />
-        <div v-if="!filtered.length" class="empty">
-          No templates found. Try another search or reset your filters.<br /><br /><button
+      <div class="template-set-grid">
+        <TemplateSetCard
+          v-for="set in sets.data.value?.items"
+          :key="set.id"
+          :set="set"
+          :stationery-type="kind"
+        />
+        <div v-if="!sets.data.value?.items.length" class="empty">
+          No template sets found. Try another search or stationery type.<br /><button
             class="btn"
             @click="reset"
           >
             Reset filters
           </button>
         </div>
-      </div></QueryState
-    >
+      </div>
+      <nav
+        v-if="(sets.data.value?.totalItems || 0) > 12"
+        class="set-pagination"
+        aria-label="Template set pages"
+      >
+        <button class="btn" :disabled="page === 1" @click="page--">
+          Previous</button
+        ><span
+          >Page {{ page }} of
+          {{ Math.ceil((sets.data.value?.totalItems || 0) / 12) }}</span
+        ><button
+          class="btn"
+          :disabled="page * 12 >= (sets.data.value?.totalItems || 0)"
+          @click="page++"
+        >
+          Next
+        </button>
+      </nav>
+    </QueryState>
   </div>
   <PageFooter />
 </template>

@@ -1,0 +1,338 @@
+[
+  {
+    "id": "dine-in-menu",
+    "name": "Dine-in menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "drinks-menu",
+    "name": "Drinks menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "wine-list",
+    "name": "Wine list",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "dessert-menu",
+    "name": "Dessert menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "kids-menu",
+    "name": "Kids menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "happy-hour-menu",
+    "name": "Happy hour menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "event-menu",
+    "name": "Event or prix fixe menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "takeout-menu",
+    "name": "Takeout menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "catering-menu",
+    "name": "Catering menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "placemat-menu",
+    "name": "Placemat menu",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "menu-board",
+    "name": "Menu board",
+    "group": "menus",
+    "medium": "print"
+  },
+  {
+    "id": "digital-menu-board",
+    "name": "Digital menu board",
+    "group": "menus",
+    "medium": "digital"
+  },
+  {
+    "id": "specials-card",
+    "name": "Specials card",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "table-tent",
+    "name": "Table tent",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "coaster",
+    "name": "Coaster",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "napkin-band",
+    "name": "Napkin band",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "check-presenter-insert",
+    "name": "Check presenter insert",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "qr-table-card",
+    "name": "QR table card",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "comment-card",
+    "name": "Comment card",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "our-story-card",
+    "name": "Our story card",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "kids-activity-sheet",
+    "name": "Kids activity sheet",
+    "group": "table",
+    "medium": "print"
+  },
+  {
+    "id": "a-frame-sign",
+    "name": "A-frame sign",
+    "group": "signage",
+    "medium": "print"
+  },
+  {
+    "id": "window-poster",
+    "name": "Window poster",
+    "group": "signage",
+    "medium": "print"
+  },
+  {
+    "id": "window-cling",
+    "name": "Window cling",
+    "group": "signage",
+    "medium": "print"
+  },
+  {
+    "id": "banner",
+    "name": "Banner",
+    "group": "signage",
+    "medium": "print"
+  },
+  {
+    "id": "event-poster",
+    "name": "Event poster",
+    "group": "signage",
+    "medium": "print"
+  },
+  {
+    "id": "door-sign",
+    "name": "Door sign",
+    "group": "signage",
+    "medium": "print"
+  },
+  {
+    "id": "pickup-counter-sign",
+    "name": "Pickup counter sign",
+    "group": "signage",
+    "medium": "print"
+  },
+  {
+    "id": "bag-sticker",
+    "name": "Bag sticker",
+    "group": "packaging",
+    "medium": "print"
+  },
+  {
+    "id": "container-label",
+    "name": "Container label",
+    "group": "packaging",
+    "medium": "print"
+  },
+  {
+    "id": "bag-insert",
+    "name": "Bag insert",
+    "group": "packaging",
+    "medium": "print"
+  },
+  {
+    "id": "cup-sleeve",
+    "name": "Cup sleeve",
+    "group": "packaging",
+    "medium": "print"
+  },
+  {
+    "id": "thank-you-card",
+    "name": "Thank-you card",
+    "group": "packaging",
+    "medium": "print"
+  },
+  {
+    "id": "postcard-mailer",
+    "name": "Postcard mailer",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "eddm-mailer",
+    "name": "Every Door Direct Mail flyer",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "flyer",
+    "name": "Flyer",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "door-hanger",
+    "name": "Door hanger",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "rack-card",
+    "name": "Rack card",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "coupon-card",
+    "name": "Coupon card",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "loyalty-card",
+    "name": "Loyalty card",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "gift-card",
+    "name": "Gift card",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "gift-certificate",
+    "name": "Gift certificate",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "event-flyer",
+    "name": "Event flyer",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "catering-brochure",
+    "name": "Catering brochure",
+    "group": "marketing",
+    "medium": "print"
+  },
+  {
+    "id": "social-post",
+    "name": "Social post",
+    "group": "digital",
+    "medium": "digital"
+  },
+  {
+    "id": "social-story",
+    "name": "Social story",
+    "group": "digital",
+    "medium": "digital"
+  },
+  {
+    "id": "email-header",
+    "name": "Email header",
+    "group": "digital",
+    "medium": "digital"
+  },
+  {
+    "id": "website-banner",
+    "name": "Website banner",
+    "group": "digital",
+    "medium": "digital"
+  },
+  {
+    "id": "delivery-app-banner",
+    "name": "Delivery app banner",
+    "group": "digital",
+    "medium": "digital"
+  },
+  {
+    "id": "google-business-post",
+    "name": "Google Business post",
+    "group": "digital",
+    "medium": "digital"
+  },
+  {
+    "id": "business-card",
+    "name": "Business card",
+    "group": "stationery",
+    "medium": "print"
+  },
+  {
+    "id": "letterhead",
+    "name": "Letterhead",
+    "group": "stationery",
+    "medium": "print"
+  },
+  {
+    "id": "notecard",
+    "name": "Notecard",
+    "group": "stationery",
+    "medium": "print"
+  },
+  {
+    "id": "private-dining-brochure",
+    "name": "Private dining brochure",
+    "group": "stationery",
+    "medium": "print"
+  },
+  {
+    "id": "event-invitation",
+    "name": "Event invitation",
+    "group": "stationery",
+    "medium": "print"
+  },
+  {
+    "id": "place-card",
+    "name": "Place card",
+    "group": "stationery",
+    "medium": "print"
+  }
+]

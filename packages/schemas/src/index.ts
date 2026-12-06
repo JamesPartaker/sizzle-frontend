@@ -1,4 +1,8 @@
 import { z } from "zod";
+import catalogue from "./stationery.json";
+export const stationeryTypes = catalogue;
+export const stationeryLabel = (id: string) =>
+  stationeryTypes.find((t) => t.id === id)?.name || id;
 
 export const designNameSchema = z
   .string()
@@ -18,6 +22,15 @@ export const designSchema = z.object({
   menuTitle: z.string().optional(),
 });
 export const templateSchema = z.object({
+  catalogueStatus: z.string().optional(),
+  displayOrder: z.number().optional(),
+  setId: z.string().optional(),
+  stationeryType: z.string().optional(),
+  pages: z.number().optional(),
+  widthMm: z.number().optional(),
+  heightMm: z.number().optional(),
+  widthPx: z.number().optional(),
+  heightPx: z.number().optional(),
   revision: z.number().int().nonnegative().optional(),
   thumbnailUrl: z.string().optional(),
   id: z.string(),
@@ -46,7 +59,13 @@ export const orderSchema = z.object({
   template: z.string(),
   qty: z.number(),
   date: z.string(),
-  status: z.enum(["Pending", "In production", "Shipped", "Delivered", "Cancelled"]),
+  status: z.enum([
+    "Pending",
+    "In production",
+    "Shipped",
+    "Delivered",
+    "Cancelled",
+  ]),
   total: z.number().nullable(),
   delivery: z.string(),
   paper: z.string(),
@@ -55,9 +74,35 @@ export const orderSchema = z.object({
   tax: z.number().nullable().optional(),
   shippingAddress: z.array(z.string()).optional(),
   billingAddress: z.array(z.string()).optional(),
-  items: z.array(z.object({ id: z.string().optional(), designId: z.string().optional(), designName: z.string().optional(), revision: z.number().optional(), unit: z.string().optional(), pageIds: z.array(z.string()).optional(), production: z.record(z.string(),z.unknown()).optional(), name: z.string(), quantity: z.number(), size: z.string(), sides: z.string(), paper: z.string(), finish: z.string(), amount: z.number().nullable() })).optional(),
+  items: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        designId: z.string().optional(),
+        designName: z.string().optional(),
+        revision: z.number().optional(),
+        unit: z.string().optional(),
+        pageIds: z.array(z.string()).optional(),
+        production: z.record(z.string(), z.unknown()).optional(),
+        name: z.string(),
+        quantity: z.number(),
+        size: z.string(),
+        sides: z.string(),
+        paper: z.string(),
+        finish: z.string(),
+        amount: z.number().nullable(),
+      }),
+    )
+    .optional(),
   payment: z.object({ status: z.string(), method: z.string() }).optional(),
-  deliveryDetails: z.object({ method: z.string(), estimate: z.string(), carrier: z.string().nullable(), tracking: z.string().nullable() }).optional(),
+  deliveryDetails: z
+    .object({
+      method: z.string(),
+      estimate: z.string(),
+      carrier: z.string().nullable(),
+      tracking: z.string().nullable(),
+    })
+    .optional(),
 });
 export type Design = z.infer<typeof designSchema>;
 export type Template = z.infer<typeof templateSchema>;
@@ -70,4 +115,40 @@ export interface TemplateFilters {
   style: string;
   type: string;
   color: string;
+}
+
+export const templateSetSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  name: z.string(),
+  description: z.string(),
+  category: z.string(),
+  cuisine: z.string(),
+  style: z.string(),
+  tags: z.array(z.string()),
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
+  displayImageUrl: z.string(),
+  featuredTemplateId: z.string(),
+});
+export type TemplateSet = z.infer<typeof templateSetSchema>;
+export interface TemplateSetSummary extends TemplateSet {
+  templateCount: number;
+  matchingTemplateCount: number;
+  stationeryTypes: string[];
+  previews: Template[];
+}
+export interface TemplateSetDetails extends TemplateSet {
+  templates: Template[];
+}
+export interface TemplateSetFilters {
+  q?: string;
+  stationeryType?: string;
+  style?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}
+export interface TemplateSetPage {
+  items: TemplateSetSummary[];
+  totalItems: number;
 }

@@ -5,7 +5,8 @@ test.beforeEach(async ({ page }) => {
   let name = "Database owner", status = "Pending";
   await page.route("**/api/v1/admin/**", async route => {
     const url = new URL(route.request().url());
-    const [, kind, selected] = url.pathname.split("/admin/")[1].match(/^(\w+)(?:\/([^/]+))?(?:\/(\w+))?$/)!;
+    const [, kind, selected] = url.pathname.split("/admin/")[1].match(/^([\w-]+)(?:\/([^/]+))?(?:\/(\w+))?$/)!;
+    if (kind === "template-sets") return route.fulfill({json:{items:[],totalItems:0}});
     if (route.request().method() === "PUT") {
       const body = route.request().postDataJSON();
       if (kind === "users") name = body.name;
@@ -20,7 +21,7 @@ test.beforeEach(async ({ page }) => {
     }
     const detail = kind === "users" ? { ...common, lastSignInAt: now, role: "USER" }
       : kind === "orders" ? { ...common, customerName: name, phone: "", placedAt: now, shippingAddress: ["Database address"], billingAddress: [], items: [], subtotal: 100, shipping: 10, tax: 15, payment: { status: "Paid", method: "Visa", reference: "ref" }, delivery: { method: "Standard", estimate: "Nov 10", carrier: "Courier", tracking: "TRACK" }, notes: "" }
-      : { ...common, description: "Stored description", style: "Modern", palette: "Warm", tags: [], author: "Studio", version: 2, pages: 1, widthMm: 210, heightMm: 297, orientation: "Portrait", bleedMm: 3, fonts: ["DM Sans"], usageCount: 1, documentId: id, owner: { id, name, email: common.email, restaurant: common.restaurant }, template: { id, name: "Database menu" } };
+      : { ...common, setId:id,setName:"Database restaurant",stationeryType:"dine-in-menu",displayOrder:0,description: "Stored description", style: "Modern", palette: "Warm", tags: [], author: "Studio", version: 2, pages: 1, widthMm: 210, heightMm: 297, orientation: "Portrait", bleedMm: 3, fonts: ["DM Sans"], usageCount: 1, documentId: id, owner: { id, name, email: common.email, restaurant: common.restaurant }, template: { id, name: "Database menu" } };
     return route.fulfill({ json: detail });
   });
 });

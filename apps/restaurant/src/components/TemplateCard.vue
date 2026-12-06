@@ -12,7 +12,11 @@ const { ui, data, useTemplate } = useDesignActions();
       class="template-preview"
       :aria-label="`Preview ${template.name}`"
       :style="{ background: previewColors[template.id] }"
-      @click="ui.previewTemplate = template"
+      @click="
+        template.setId
+          ? (ui.previewSet = { id: template.setId, templateId: template.id })
+          : (ui.previewTemplate = template)
+      "
     >
       <MenuPreview :template="template" />
     </button>

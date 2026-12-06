@@ -1,3 +1,7 @@
+import { z } from "zod";
+const zPages = (v: unknown) =>
+  z.array(z.object({ id: z.string(), name: z.string() })).parse(v);
+import { parseSetPage, parseSetDetails, setQuery } from "./template-sets";
 import {
   designSchema,
   designNameSchema,
@@ -12,10 +16,13 @@ import type {
   PrintOrder,
   NewDesign,
   NewAsset,
+  TemplateSetPage,
+  TemplateSetDetails,
+  TemplateSetFilters,
 } from "@sizzle/schemas";
 import * as fixtures from "./fixtures";
 export { fixtures };
-export {createGoWorkspaceClient} from './workspace-api';
+export { createGoWorkspaceClient } from "./workspace-api";
 
 export interface SizzleClient {
   designs: {
@@ -26,12 +33,22 @@ export interface SizzleClient {
     remove(id: string): Promise<void>;
     restore(design: Design): Promise<Design>;
   };
-  templates: { list(): Promise<Template[]> };
+  templateSets: {
+    list(filters?: TemplateSetFilters): Promise<TemplateSetPage>;
+    get(id: string): Promise<TemplateSetDetails>;
+  };
+  templates: {
+    list(): Promise<Template[]>;
+    pages(id: string): Promise<{ id: string; name: string }[]>;
+  };
   assets: {
     list(): Promise<BrandAsset[]>;
     upload(input: NewAsset): Promise<BrandAsset>;
   };
-  orders: { list(): Promise<PrintOrder[]>; get(id: string): Promise<PrintOrder | null> };
+  orders: {
+    list(): Promise<PrintOrder[]>;
+    get(id: string): Promise<PrintOrder | null>;
+  };
 }
 export class ApiError extends Error {
   constructor(
@@ -87,7 +104,23 @@ export function createHttpClient(
           ),
         ),
     },
+    templateSets: {
+      list: async (filters) =>
+        parseSetPage(
+          await request(`/template-sets?${setQuery(filters)}`),
+          baseUrl.replace(/\/$/, ""),
+        ),
+      get: async (id) =>
+        parseSetDetails(
+          await request(`/template-sets/${encodeURIComponent(id)}`),
+          baseUrl.replace(/\/$/, ""),
+        ),
+    },
     templates: {
+      pages: async (id) =>
+        zPages(
+          await request(`/templates/${encodeURIComponent(id)}/preview-pages`),
+        ),
       list: async () =>
         templateSchema.array().parse(await request("/templates")),
     },
@@ -98,7 +131,8 @@ export function createHttpClient(
     },
     orders: {
       list: async () => orderSchema.array().parse(await request("/orders")),
-      get: async (id) => orderSchema.parse(await request(`/orders/${encodeURIComponent(id)}`)),
+      get: async (id) =>
+        orderSchema.parse(await request(`/orders/${encodeURIComponent(id)}`)),
     },
   };
 }
@@ -176,7 +210,57 @@ export function createDemoClient(storage: StorageAdapter): SizzleClient {
         return design;
       },
     },
-    templates: { list: async () => structuredClone(fixtures.templates) },
+    templateSets: {
+      list: async (filters = {}) => {
+        const q = (filters.q || "").toLowerCase();
+        const items = fixtures.templateSets
+          .filter(
+            (s) =>
+              (!q ||
+                `${s.name} ${s.description} ${s.category} ${s.cuisine} ${s.style} ${s.tags.join(" ")} ${s.templates.map((t) => `${t.name} ${t.type}`).join(" ")}`
+                  .toLowerCase()
+                  .includes(q)) &&
+              (!filters.stationeryType ||
+                s.templates.some(
+                  (t) => t.stationeryType === filters.stationeryType,
+                )) &&
+              (!filters.style || s.style === filters.style),
+          )
+          .map((s) => ({
+            ...s,
+            templateCount: s.templates.length,
+            matchingTemplateCount: s.templates.filter(
+              (t) =>
+                !filters.stationeryType ||
+                t.stationeryType === filters.stationeryType,
+            ).length,
+            stationeryTypes: [
+              ...new Set(s.templates.map((t) => t.stationeryType!)),
+            ],
+            previews: [...s.templates]
+              .sort(
+                (a, b) =>
+                  Number(b.stationeryType === filters.stationeryType) -
+                  Number(a.stationeryType === filters.stationeryType),
+              )
+              .slice(0, 6),
+          }));
+        const start = ((filters.page || 1) - 1) * (filters.limit || 12);
+        return structuredClone({
+          items: items.slice(start, start + (filters.limit || 12)),
+          totalItems: items.length,
+        });
+      },
+      get: async (id) => {
+        const set = fixtures.templateSets.find((s) => s.id === id);
+        if (!set) throw new ApiError("Template set not found.", 404);
+        return structuredClone(set);
+      },
+    },
+    templates: {
+      list: async () => structuredClone(fixtures.templates),
+      pages: async () => [{ id: "page_1", name: "Front" }],
+    },
     assets: {
       list: async () => [...allUploads(), ...structuredClone(fixtures.assets)],
       upload: async (input) => {
@@ -190,7 +274,8 @@ export function createDemoClient(storage: StorageAdapter): SizzleClient {
     },
     orders: {
       list: async () => structuredClone(fixtures.orders),
-      get: async (id) => structuredClone(fixtures.orders.find(o => o.id === id) || null),
+      get: async (id) =>
+        structuredClone(fixtures.orders.find((o) => o.id === id) || null),
     },
   };
 }
