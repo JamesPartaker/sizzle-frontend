@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordThumbnail from "./RecordThumbnail.vue";
 import { AppAutocomplete, AppIcon } from "@sizzle/ui";
 import { templateSetSuggestions } from "./templateSetSuggestions";
 import { computed, reactive, ref, watch } from "vue";
@@ -299,7 +300,7 @@ async function save() {
           </thead>
           <tbody>
             <tr v-for="t in detail.data.value.templates" :key="t.id">
-              <td>{{ t.name }}</td>
+              <td><div class="admin-record"><RecordThumbnail kind="templates" :id="t.id" :revision="t.revision" :name="t.name" /><RouterLink :to="`/templates/${t.id}`">{{ t.name }}</RouterLink></div></td>
               <td>{{ stationeryLabel(t.stationeryType || "") }}</td>
               <td>{{ t.catalogueStatus }} · {{ t.displayOrder }}</td>
               <td>
