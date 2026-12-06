@@ -72,3 +72,14 @@ it("keeps authentication failures typed for redirect handling", async () => {
   );
   await expect(api.draft()).rejects.toBeInstanceOf(GoApiError);
 });
+
+it("changes order artwork URLs when the pinned design revision changes", () => {
+  const api = createOrderingClient("https://api.test");
+  const first = api.previewUrl("line", undefined, 2);
+  const refreshed = api.previewUrl("line", undefined, 3);
+  expect(first).not.toBe(refreshed);
+  expect(new URL(refreshed).searchParams.get("revision")).toBe("3");
+  const surface = new URL(api.previewUrl("line", "front cover", 3));
+  expect(surface.searchParams.get("pageId")).toBe("front cover");
+  expect(surface.searchParams.get("revision")).toBe("3");
+});

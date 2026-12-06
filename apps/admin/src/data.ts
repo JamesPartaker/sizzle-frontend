@@ -35,6 +35,7 @@ export interface UserDetails {
   role: string;
 }
 export interface TemplateDetails {
+  revision: number;
   setId: string;
   setName: string;
   stationeryType: string;
@@ -60,6 +61,7 @@ export interface TemplateDetails {
   usageCount: number;
 }
 export interface DesignDetails {
+  revision: number;
   id: string;
   name: string;
   status: string;
@@ -286,5 +288,5 @@ export const templateSetAdmin = {
 export const templateSetDisplayUrl = (url: string) =>
   url.startsWith("/") ? `${base}${url}` : url;
 
-export const recordThumbnailUrl = (kind: "templates" | "designs", id: string, revision: number) =>
-  `${base}/api/v1/${kind}/${encodeURIComponent(id)}/revisions/${revision}/thumbnail?width=160`;
+export const recordThumbnailUrl = (kind: "templates" | "designs", id: string, revision: number, width = 160) =>
+  `${base}/api/v1/${kind}/${encodeURIComponent(id)}/revisions/${revision}/thumbnail?width=${width}`;

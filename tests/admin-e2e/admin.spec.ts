@@ -74,3 +74,53 @@ test("imports a template package from the templates list", async ({ page }) => {
   await page.locator('input[type="file"]').setInputFiles(file);
   await expect(page.getByRole("alert")).toContainText("Template package: manifest.json is missing.");
 });
+
+test("imports multiple ZIPs sequentially, continues after failure, and allows reselecting files", async ({ page }) => {
+  const uploads: string[] = [];
+  let searches = 0;
+  let releaseFirst!: () => void;
+  const firstUpload = new Promise<void>(resolve => { releaseFirst = resolve; });
+  await page.route("**/api/v1/admin/templates?**", route => {
+    searches++;
+    return route.fulfill({ json: { items: [], totalItems: 0 } });
+  });
+  await page.route("**/api/v1/admin/templates/import", async route => {
+    const body = route.request().postDataBuffer()!.toString();
+    const name = /filename="([^"]+)"/.exec(body)![1]!;
+    uploads.push(name);
+    if (uploads.length === 1) await firstUpload;
+    if (name === "invalid.zip") {
+      return route.fulfill({ status: 400, json: { message: "template package: manifest.json is missing" } });
+    }
+    return route.fulfill({ status: 201, json: {
+      id, setId: id, name: name === "first.zip" ? "First menu" : "Last menu",
+      revision: name === "first.zip" ? 1 : 2, created: name === "first.zip",
+      importKey: `test/${name}`,
+    } });
+  });
+  await page.goto("/templates");
+  await expect(page.getByRole("status").filter({ hasText: "results on this page" })).toBeVisible();
+  const files = ["first.zip", "invalid.zip", "last.zip"].map(name => ({
+    name, mimeType: "application/zip", buffer: Buffer.from("PK\x03\x04"),
+  }));
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles(files);
+  await expect(page.getByRole("status").filter({ hasText: "Importing 1 of 3" })).toContainText("first.zip");
+  await expect(page.getByRole("button", { name: "Importing…" })).toBeDisabled();
+  expect(uploads).toEqual(["first.zip"]);
+  expect(searches).toBe(1);
+  releaseFirst();
+  await expect(page.getByRole("status").filter({ hasText: "Import complete" })).toHaveText("Import complete: 2 succeeded, 1 failed.");
+  expect(uploads).toEqual(["first.zip", "invalid.zip", "last.zip"]);
+  await expect(page.getByRole("status").filter({ hasText: "Imported “First menu”" })).toContainText("first.zip");
+  await expect(page.getByRole("status").filter({ hasText: "Updated “Last menu”" })).toContainText("to revision 2");
+  await expect(page.getByRole("alert")).toContainText("invalid.zip");
+  await expect(page.getByRole("alert")).toContainText("Template package: manifest.json is missing.");
+  await expect(page.getByRole("link", { name: "View template set", exact: true })).toHaveCount(2);
+  await expect.poll(() => searches).toBe(2);
+  await expect(page.getByRole("button", { name: "Import templates", exact: true })).toBeEnabled();
+  await input.setInputFiles(files);
+  await expect.poll(() => uploads.length).toBe(6);
+  await expect(page.getByRole("status").filter({ hasText: "Import complete" })).toHaveText("Import complete: 2 succeeded, 1 failed.");
+  await expect(page.locator(".admin-import-result")).toHaveCount(3);
+});

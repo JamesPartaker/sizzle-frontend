@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordThumbnail from "./RecordThumbnail.vue";
 import TemplateCatalogueSettings from "./TemplateCatalogueSettings.vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -117,6 +118,7 @@ const date = (value: string) =>
         </section>
       </div>
       <div>
+        <section class="panel" aria-label="Template preview"><h2>Template preview</h2><RecordThumbnail kind="templates" :id="template.id" :revision="template.revision" :name="template.name" preview /></section>
         <TemplateCatalogueSettings :template="template" />
         <section class="panel">
           <h2>Publication details</h2>

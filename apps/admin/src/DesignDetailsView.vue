@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordThumbnail from "./RecordThumbnail.vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useQuery } from "@tanstack/vue-query";
@@ -30,6 +31,7 @@ const date = (value: string) => new Intl.DateTimeFormat("en-CA", { dateStyle: "m
         <section class="panel"><h2>Source template</h2><dl class="admin-detail-list"><div><dt>Template</dt><dd><RouterLink :to="`/templates/${design.template.id}`">{{ design.template.name }}<br /><small>{{ design.template.id }}</small></RouterLink></dd></div></dl><RouterLink class="btn admin-related-link" :to="`/templates/${design.template.id}`">View template details<AppIcon name="arrow" /></RouterLink></section>
       </div>
       <div>
+        <section class="panel" aria-label="Design preview"><h2>Design preview</h2><RecordThumbnail kind="designs" :id="design.id" :revision="design.revision" :name="design.name" preview /></section>
         <section class="panel"><h2>View in editor</h2><p class="admin-description">Open this design in the Sizzle editor in a new tab.</p><a v-if="editorUrl" class="btn primary admin-editor-link" :href="editorUrl" target="_blank" rel="noopener noreferrer">View design in editor<AppIcon name="arrow" /></a><template v-else><button class="btn primary admin-editor-link" disabled aria-describedby="editor-unavailable">View design in editor<AppIcon name="arrow" /></button><p id="editor-unavailable" class="admin-description">The editor is not connected to this workspace yet.</p></template></section>
         <section class="panel"><h2>Design owner</h2><dl class="admin-detail-list"><div><dt>Owner</dt><dd>{{ design.owner.name }}</dd></div><div><dt>User ID</dt><dd>{{ design.owner.id }}</dd></div><div><dt>Email</dt><dd><a :href="`mailto:${design.owner.email}`">{{ design.owner.email }}</a></dd></div><div><dt>Restaurant</dt><dd>{{ design.owner.restaurant }}</dd></div></dl></section>
         <section class="panel"><h2>Activity</h2><dl class="admin-detail-list"><div><dt>Created</dt><dd>{{ date(design.createdAt) }}</dd></div><div><dt>Last updated</dt><dd>{{ date(design.updatedAt) }}</dd></div></dl></section>

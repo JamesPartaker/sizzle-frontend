@@ -361,7 +361,7 @@ const addressLines = (value: OrderCheckout["shipping"]) =>
               >
                 <div class="order-artwork">
                   <img
-                    :src="orderingApi.previewUrl(item.id)"
+                    :src="orderingApi.previewUrl(item.id, undefined, item.revision)"
                     :alt="`${item.name} artwork preview`"
                     loading="lazy"
                   />
@@ -370,7 +370,7 @@ const addressLines = (value: OrderCheckout["shipping"]) =>
                     <img
                       v-for="pageId in item.pageIds.slice(1)"
                       :key="pageId"
-                      :src="orderingApi.previewUrl(item.id, pageId)"
+                      :src="orderingApi.previewUrl(item.id, pageId, item.revision)"
                       :alt="`${item.name} additional surface`"
                       loading="lazy"
                     />
@@ -546,7 +546,7 @@ const addressLines = (value: OrderCheckout["shipping"]) =>
                 class="order-review-line"
               >
                 <img
-                  :src="orderingApi.previewUrl(item.id)"
+                  :src="orderingApi.previewUrl(item.id, undefined, item.revision)"
                   :alt="`${item.name} artwork`"
                   loading="lazy"
                 />

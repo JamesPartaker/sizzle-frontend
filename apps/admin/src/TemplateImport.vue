@@ -6,22 +6,40 @@ import { adminRepository, type TemplateImportResult } from "./data";
 const queryClient = useQueryClient();
 const input = ref<HTMLInputElement>();
 const busy = ref(false);
-const error = ref("");
-const result = ref<TemplateImportResult | null>(null);
+const total = ref(0);
+const currentFile = ref("");
+const outcomes = ref<Array<{
+  fileName: string;
+  result?: TemplateImportResult;
+  error?: string;
+}>>([]);
 async function upload(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0];
-  (event.target as HTMLInputElement).value = "";
-  if (!file || busy.value) return;
+  const target = event.target as HTMLInputElement;
+  const files = Array.from(target.files ?? []);
+  target.value = "";
+  if (!files.length || busy.value) return;
   busy.value = true;
-  error.value = "";
-  result.value = null;
+  total.value = files.length;
+  outcomes.value = [];
   try {
-    result.value = await adminRepository.importTemplate(file);
-    await queryClient.invalidateQueries({ queryKey: ["admin"] });
-  } catch (e) {
-    error.value = (e as Error).message;
+    for (const file of files) {
+      currentFile.value = file.name;
+      try {
+        const result = await adminRepository.importTemplate(file);
+        outcomes.value.push({ fileName: file.name, result });
+      } catch (e) {
+        outcomes.value.push({
+          fileName: file.name,
+          error: e instanceof Error ? e.message : "Please try again.",
+        });
+      }
+    }
+    if (outcomes.value.some(outcome => outcome.result)) {
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
+    }
   } finally {
     busy.value = false;
+    currentFile.value = "";
   }
 }
 </script>
@@ -30,6 +48,7 @@ async function upload(event: Event) {
     <input
       ref="input"
       type="file"
+      multiple
       accept=".zip,application/zip"
       class="sr-only"
       tabindex="-1"
@@ -42,30 +61,39 @@ async function upload(event: Event) {
       :aria-busy="busy"
       @click="input?.click()"
     >
-      <AppIcon name="upload" />{{ busy ? "Importing…" : "Import template" }}
+      <AppIcon name="upload" />{{ busy ? "Importing…" : "Import templates" }}
     </button>
   </div>
   <div v-if="busy" class="admin-notice" role="status">
-    Publishing images and compiling the template. Large packages can take a
-    minute.
+    Importing {{ Math.min(outcomes.length + 1, total) }} of {{ total }}:
+    {{ currentFile }}. Publishing images and compiling the template. Large
+    packages can take a minute.
   </div>
-  <div v-else-if="result" class="admin-notice" role="status">
-    <span
-      >{{ result.created ? "Imported" : "Updated" }} “{{ result.name }}”{{
-        result.created ? " as a draft" : ` to revision ${result.revision}`
-      }}.</span
-    >
-    <RouterLink
-      v-if="result.setId"
-      class="btn admin-edit"
-      :to="`/template-sets/${result.setId}`"
-      >View template set<AppIcon name="chevron"
-    /></RouterLink>
-    <RouterLink class="btn admin-edit" :to="`/templates/${result.id}`"
-      >View template<AppIcon name="chevron"
-    /></RouterLink>
+  <div v-else-if="outcomes.length" class="admin-notice" role="status">
+    Import complete: {{ outcomes.filter(outcome => outcome.result).length }}
+    succeeded, {{ outcomes.filter(outcome => outcome.error).length }} failed.
   </div>
-  <div v-else-if="error" class="page-error" role="alert">
-    Couldn’t import that package. {{ error }}
-  </div>
+  <template v-for="(outcome, index) in outcomes" :key="index">
+    <div v-if="outcome.result" class="admin-notice admin-import-result" role="status">
+      <span>
+        <strong>{{ outcome.fileName }}</strong>
+        {{ outcome.result.created ? "Imported" : "Updated" }} “{{ outcome.result.name }}”{{
+          outcome.result.created ? " as a draft" : ` to revision ${outcome.result.revision}`
+        }}.
+      </span>
+      <RouterLink
+        v-if="outcome.result.setId"
+        class="btn admin-edit"
+        :to="`/template-sets/${outcome.result.setId}`"
+        >View template set<AppIcon name="chevron"
+      /></RouterLink>
+      <RouterLink class="btn admin-edit" :to="`/templates/${outcome.result.id}`"
+        >View template<AppIcon name="chevron"
+      /></RouterLink>
+    </div>
+    <div v-else class="page-error admin-import-result" role="alert">
+      <strong>{{ outcome.fileName }}</strong>
+      Couldn’t import that package. {{ outcome.error }}
+    </div>
+  </template>
 </template>

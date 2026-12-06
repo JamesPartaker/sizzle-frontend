@@ -30,3 +30,29 @@ test(`${kind} list shows revision previews and falls back for missing images`, a
 });
 
 }
+
+for (const kind of ["templates", "designs"] as const) {
+  test(`${kind} details displays the current revision preview and a missing-image fallback`, async ({ page }) => {
+    await page.route(`**/api/v1/admin/${kind}/menu`, route => route.fulfill({ json: {
+      id: "menu", name: "Dinner menu", revision: 3, version: 99,
+      status: "Draft", type: "Menu", description: "Dinner collection", pages: 1,
+      createdAt: "2026-12-01T12:00:00Z", updatedAt: "2026-12-01T12:00:00Z",
+      tags: [], fonts: [], usageCount: 0, widthMm: 210, heightMm: 297,
+      orientation: "Portrait", documentId: "menu", template: { id: "template", name: "Original" },
+      owner: { id: "owner", name: "Owner", email: "owner@example.com", restaurant: "Restaurant" },
+    } }));
+    await page.route(`**/api/v1/${kind}/menu/revisions/3/thumbnail?width=640`, route => route.fulfill({
+      contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="210" height="297"><rect width="210" height="297" fill="coral" /></svg>',
+    }));
+    await page.goto(`/${kind}/menu`);
+    const preview = page.locator(".admin-record-preview");
+    const image = preview.getByRole("img", { name: "Preview of Dinner menu", exact: true });
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(image).toHaveAttribute("src", /\/revisions\/3\/thumbnail\?width=640$/);
+    await expect(preview.locator("a")).toHaveCount(0);
+    await page.route(`**/api/v1/${kind}/menu/revisions/3/thumbnail?width=640`, route => route.fulfill({ status: 404 }));
+    await page.reload();
+    await expect(preview.getByText("Preview unavailable", { exact: true })).toBeVisible();
+  });
+}

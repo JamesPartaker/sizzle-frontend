@@ -179,8 +179,12 @@ export function createOrderingClient(
           token,
         ),
       ),
-    previewUrl: (id: string, pageId?: string) =>
-      `${base}/api/v1/order/items/${encodeURIComponent(id)}/preview${pageId ? `?pageId=${encodeURIComponent(pageId)}` : ""}`,
+    previewUrl: (id: string, pageId?: string, revision?: number) => {
+      const query = new URLSearchParams();
+      if (pageId) query.set("pageId", pageId);
+      if (revision !== undefined) query.set("revision", String(revision));
+      return `${base}/api/v1/order/items/${encodeURIComponent(id)}/preview${query.size ? `?${query}` : ""}`;
+    },
     sourcePreviewUrl: (designId: string, revision: number, pageId: string) =>
       `${base}/api/v1/designs/${encodeURIComponent(designId)}/revisions/${revision}/thumbnail?pageId=${encodeURIComponent(pageId)}&width=480&view=committed`,
   };
