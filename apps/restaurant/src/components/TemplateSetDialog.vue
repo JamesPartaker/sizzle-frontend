@@ -138,6 +138,7 @@ function close() {
               </p>
               <img
                 v-else-if="featured?.thumbnailUrl"
+                :key="featured.thumbnailUrl"
                 :src="featured.thumbnailUrl"
                 :alt="`${featured.name} preview`"
                 @error="failedImage = true"
