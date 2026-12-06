@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { AppAutocomplete } from "@sizzle/ui";
+import { AppAutocomplete, AppIcon } from "@sizzle/ui";
 import { templateSetSuggestions } from "./templateSetSuggestions";
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { stationeryLabel, type TemplateSet } from "@sizzle/schemas";
+import { stationeryLabel, type TemplateSet, type TemplateSetPage } from "@sizzle/schemas";
+import PageFooter from "../../restaurant/src/components/PageFooter.vue";
+import { paginationPages } from "./pagination";
 import PageHeading from "../../restaurant/src/components/PageHeading.vue";
 import { templateSetAdmin, templateSetDisplayUrl } from "./data";
 const route = useRoute(),
@@ -14,8 +16,9 @@ const id = computed(() => String(route.params.id || ""));
 const editing = computed(() => !!id.value);
 const search = ref(""),
   page = ref(1),
+  limit = ref(25),
   status = ref("");
-watch([search, status], () => {
+watch([search, status, limit], () => {
   page.value = 1;
 });
 const list = useQuery({
@@ -25,6 +28,7 @@ const list = useQuery({
     search.value,
     status.value,
     page.value,
+    limit.value,
   ]),
   enabled: computed(() => !editing.value),
   queryFn: () =>
@@ -32,9 +36,12 @@ const list = useQuery({
       q: search.value,
       status: status.value,
       page: page.value,
-      limit: 25,
+      limit: limit.value,
     }),
 });
+const rows = computed(() => list.data.value?.items || []);
+const totalPages = computed(() => Math.max(1, Math.ceil((list.data.value?.totalItems || 0) / limit.value)));
+const pageNumbers = computed(() => paginationPages(page.value, totalPages.value));
 const detail = useQuery({
   queryKey: computed(() => ["admin", "template-set", id.value]),
   enabled: computed(() => editing.value && id.value !== "new"),
@@ -67,6 +74,26 @@ watch(
   },
   { immediate: true },
 );
+async function changeStatus(event: Event, set: TemplateSet) {
+  const input = event.target as HTMLSelectElement;
+  const nextStatus = input.value as TemplateSet["status"];
+  input.value = set.status;
+  if (saving.value || list.isFetching.value) return;
+  saving.value = true;
+  error.value = "";
+  try {
+    await templateSetAdmin.updateStatus(set.id, nextStatus);
+    cache.setQueriesData<TemplateSetPage>({ queryKey: ["admin", "template-sets"] }, data => data && ({
+      ...data,
+      items: data.items.map(row => row.id === set.id ? { ...row, status: nextStatus } : row),
+    }));
+    await cache.invalidateQueries({ queryKey: ["admin"], refetchType: "none" });
+  } catch (e) {
+    error.value = (e as Error).message;
+  } finally {
+    saving.value = false;
+  }
+}
 async function save() {
   saving.value = true;
   error.value = "";
@@ -97,7 +124,7 @@ async function save() {
 </script>
 <template>
   <PageHeading
-    eyebrow="THE SIZZLE LIBRARY"
+    eyebrow="THE SIZZLE ADMINISTRATION"
     :title="
       editing
         ? id === 'new'
@@ -107,68 +134,58 @@ async function save() {
     "
     description="Manage coordinated restaurant collections, their display images and publication."
   />
-  <template v-if="!editing"
-    ><div class="toolbar">
-      <label class="search"
-        ><input
-          v-model="search"
-          type="search"
-          aria-label="Search template sets"
-          placeholder="Search template sets…" /></label
-      ><select v-model="status" aria-label="Set status">
+  <template v-if="!editing">
+    <div class="admin-template-import">
+      <RouterLink class="btn primary" to="/template-sets/new">New template set</RouterLink>
+    </div>
+    <div class="toolbar admin-toolbar">
+      <label class="search">
+        <AppIcon name="search" />
+        <input v-model="search" type="search" aria-label="Search template sets" placeholder="Search template sets…" />
+      </label>
+      <select v-model="status" aria-label="Set status">
         <option value="">All statuses</option>
         <option>DRAFT</option>
         <option>PUBLISHED</option>
-        <option>ARCHIVED</option></select
-      ><RouterLink class="btn primary" to="/template-sets/new"
-        >New template set</RouterLink
-      >
+        <option>ARCHIVED</option>
+      </select>
+      <button v-if="search || status" class="btn" @click="search = ''; status = ''">Clear filters</button>
     </div>
-    <p v-if="list.isPending.value" role="status">Loading sets…</p>
-    <p v-else-if="list.error.value" role="alert">
+    <div class="admin-results-meta">
+      <span role="status">{{ list.isFetching.value ? 'Searching…' : `${rows.length} results on this page` }}</span>
+      <label>Rows per page <select v-model="limit" aria-label="Rows per page"><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option></select></label>
+    </div>
+    <p v-if="error" class="page-error" role="alert">{{ error }}</p>
+    <p v-if="list.error.value" class="page-error" role="alert">
       {{ list.error.value.message }}
       <button class="btn" @click="list.refetch()">Retry</button>
     </p>
-    <div v-else class="panel">
-      <p>{{ list.data.value?.totalItems }} template sets</p>
+    <div v-else class="admin-table-wrap" :aria-busy="list.isFetching.value">
       <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Restaurant</th>
-            <th>Templates</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
+        <caption class="sr-only">Template sets search results</caption>
+        <thead><tr><th>Restaurant</th><th>Templates</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
-          <tr v-for="set in list.data.value?.items" :key="set.id">
-            <td>
-              {{ set.name }}<small>{{ set.key }}</small>
-            </td>
+          <tr v-for="set in rows" :key="set.id">
+            <td><div class="admin-record"><span class="admin-thumb"><AppIcon name="grid" /></span><div><strong><RouterLink :to="`/template-sets/${set.id}`">{{ set.name }}</RouterLink></strong><small>{{ set.key }}</small></div></div></td>
             <td>{{ set.templateCount }}</td>
-            <td>{{ set.status }}</td>
-            <td>
-              <RouterLink class="btn" :to="`/template-sets/${set.id}`"
-                >Manage set</RouterLink
-              >
-            </td>
+            <td><select :value="set.status" :aria-label="`Status for ${set.name}`" :disabled="saving || list.isFetching.value" @change="changeStatus($event, set)"><option>DRAFT</option><option>PUBLISHED</option><option>ARCHIVED</option></select></td>
+            <td><RouterLink class="btn admin-edit" :to="`/template-sets/${set.id}`">Manage set<AppIcon name="chevron" /></RouterLink></td>
           </tr>
+          <tr v-if="!rows.length"><td colspan="4" class="empty">{{ list.isFetching.value ? 'Loading results…' : 'No matching records. Try another search or clear your filters.' }}</td></tr>
         </tbody>
       </table>
-      <div class="set-pagination">
-        <button class="btn" :disabled="page === 1" @click="page--">
-          Previous</button
-        ><span>Page {{ page }}</span
-        ><button
-          class="btn"
-          :disabled="page * 25 >= (list.data.value?.totalItems || 0)"
-          @click="page++"
-        >
-          Next
-        </button>
-      </div>
-    </div></template
-  >
+    </div>
+    <nav class="admin-pagination" aria-label="Results pagination">
+      <span class="sr-only" role="status">Page {{ page }}</span>
+      <button class="btn" :disabled="page === 1 || list.isFetching.value || list.isError.value" @click="page--">Prev</button>
+      <template v-for="(number, index) in pageNumbers" :key="`${index}-${number}`">
+        <span v-if="number === 'ellipsis'" class="pagination-ellipsis" aria-hidden="true">…</span>
+        <button v-else :class="['btn', { 'current-page': number === page }]" :aria-label="`Go to page ${number}`" :aria-current="number === page ? 'page' : undefined" :disabled="list.isFetching.value || list.isError.value" @click="page = number">{{ number }}</button>
+      </template>
+      <button class="btn" :disabled="page >= totalPages || list.isFetching.value || list.isError.value" @click="page++">Next</button>
+    </nav>
+    <PageFooter />
+  </template>
   <template v-else
     ><RouterLink class="back" to="/template-sets"
       >← All template sets</RouterLink
@@ -329,9 +346,6 @@ async function save() {
 .set-admin-form p {
   font-size: 12px;
   line-height: 1.6;
-}
-.admin-table small {
-  display: block;
 }
 @media (max-width: 650px) {
   .set-admin-fields {

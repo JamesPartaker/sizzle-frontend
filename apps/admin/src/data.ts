@@ -12,6 +12,7 @@ export const statuses: Record<Kind, string[]> = {
   orders: ["Pending", "In production", "Shipped", "Delivered", "Cancelled"],
 };
 export interface AdminRecord {
+  revision?: number;
   id: string;
   name: string;
   email: string;
@@ -142,7 +143,9 @@ export interface AdminRepository {
   getTemplate(id: string, signal: AbortSignal): Promise<TemplateDetails | null>;
   getDesign(id: string, signal: AbortSignal): Promise<DesignDetails | null>;
   getOrder(id: string, signal: AbortSignal): Promise<OrderDetails | null>;
+  updateUserStatus(id: string, status: string): Promise<void>;
   updateOrderStatus(id: string, status: string): Promise<void>;
+  updateTemplateStatuses(ids: string[], status: string): Promise<void>;
   importTemplate(file: File): Promise<TemplateImportResult>;
 }
 const base = (
@@ -236,6 +239,10 @@ export const adminRepository: AdminRepository = {
   updateUser: (id, input) =>
     request(`/users/${encodeURIComponent(id)}`, undefined, "PUT", input),
   importTemplate,
+  updateTemplateStatuses: (ids, status) =>
+    request(`/templates/status`, undefined, "PUT", { ids, status: status.toUpperCase() }),
+  updateUserStatus: (id, status) =>
+    request(`/users/${encodeURIComponent(id)}/status`, undefined, "PUT", { status }),
   updateOrderStatus: (id, status) =>
     request(`/orders/${encodeURIComponent(id)}/status`, undefined, "PUT", {
       status,
@@ -243,6 +250,8 @@ export const adminRepository: AdminRepository = {
 };
 
 export const templateSetAdmin = {
+  updateStatus: (id: string, status: string) =>
+    request(`/template-sets/${encodeURIComponent(id)}/status`, undefined, "PUT", { status }),
   list: async (filters: TemplateSetFilters = {}) =>
     parseSetPage(await request(`/template-sets?${setQuery(filters)}`), base),
   get: async (id: string) =>
@@ -276,3 +285,6 @@ export const templateSetAdmin = {
 
 export const templateSetDisplayUrl = (url: string) =>
   url.startsWith("/") ? `${base}${url}` : url;
+
+export const recordThumbnailUrl = (kind: "templates" | "designs", id: string, revision: number) =>
+  `${base}/api/v1/${kind}/${encodeURIComponent(id)}/revisions/${revision}/thumbnail?width=160`;
